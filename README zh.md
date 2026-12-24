@@ -4,7 +4,7 @@ unitree_sdk2 python 接口
 # 安装
 ## 依赖
 - python>=3.8
-- cyclonedds==0.10.2
+- cyclonedds>=0.10.2,<12
 - numpy
 - opencv-python
 
