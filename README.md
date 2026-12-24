@@ -5,6 +5,7 @@ Python interface for unitree sdk2
 ## Dependencies
 - Python >= 3.8
 - cyclonedds >= 0.10.2, < 12
+- fastcrc >= 0.5.0
 - numpy
 - opencv-python
 

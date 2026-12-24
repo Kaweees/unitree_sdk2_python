@@ -1,16 +1,15 @@
 import struct
-import cyclonedds
+from array import array
+
 import cyclonedds.idl as idl
+from fastcrc import crc32
 
 from .singleton import Singleton
 from ..idl.unitree_go.msg.dds_ import LowCmd_
 from ..idl.unitree_go.msg.dds_ import LowState_
-
 from ..idl.unitree_hg.msg.dds_ import LowCmd_ as HGLowCmd_
 from ..idl.unitree_hg.msg.dds_ import LowState_ as HGLowState_
-import ctypes
-import os
-import platform
+
 
 class CRC(Singleton):
     def __init__(self):
@@ -24,29 +23,23 @@ class CRC(Singleton):
         #size 2092
         self.__packFmtHGLowState = '<2I2B2xI' + '13fh2x' + 'B3x4f2hf7I' * 35 + '40B5I'
 
-        
-        script_dir = os.path.dirname(os.path.abspath(__file__))
-        self.platform = platform.system()
-        if self.platform == "Linux":
-            if platform.machine()=="x86_64":
-                self.crc_lib = ctypes.CDLL(script_dir + '/lib/crc_amd64.so')
-            elif platform.machine()=="aarch64":
-                self.crc_lib = ctypes.CDLL(script_dir + '/lib/crc_aarch64.so')
-
-            self.crc_lib.crc32_core.argtypes = (ctypes.POINTER(ctypes.c_uint32), ctypes.c_uint32)
-            self.crc_lib.crc32_core.restype = ctypes.c_uint32
-    
-    def Crc(self, msg: idl.IdlStruct):
+    def Crc(self, msg: idl.IdlStruct) -> int:
         if msg.__idl_typename__ == 'unitree_go.msg.dds_.LowCmd_':
-            return self.__Crc32(self.__PackLowCmd(msg))
+            packed = self.__PackLowCmd(msg)
         elif msg.__idl_typename__ == 'unitree_go.msg.dds_.LowState_':
-            return self.__Crc32(self.__PackLowState(msg))
-        if msg.__idl_typename__ == 'unitree_hg.msg.dds_.LowCmd_':
-            return self.__Crc32(self.__PackHGLowCmd(msg))
+            packed = self.__PackLowState(msg)
+        elif msg.__idl_typename__ == 'unitree_hg.msg.dds_.LowCmd_':
+            packed = self.__PackHGLowCmd(msg)
         elif msg.__idl_typename__ == 'unitree_hg.msg.dds_.LowState_':
-            return self.__Crc32(self.__PackHGLowState(msg))
+            packed = self.__PackHGLowState(msg)
         else:
             raise TypeError('unknown IDL message type to crc')
+
+        # Unitree skips the trailing CRC and processes each little-endian
+        # 32-bit word most significant byte first.
+        words = array('I', packed[:-4])
+        words.byteswap()
+        return crc32.mpeg_2(words.tobytes())
 
     def __PackLowCmd(self, cmd: LowCmd_):
         origData = []
@@ -76,7 +69,7 @@ class CRC(Singleton):
         origData.append(cmd.reserve)
         origData.append(cmd.crc)
 
-        return self.__Trans(struct.pack(self.__packFmtLowCmd, *origData))
+        return struct.pack(self.__packFmtLowCmd, *origData)
 
     def __PackLowState(self, state: LowState_):
         origData = []
@@ -130,7 +123,7 @@ class CRC(Singleton):
         origData.append(state.reserve)
         origData.append(state.crc)
 
-        return self.__Trans(struct.pack(self.__packFmtLowState, *origData))
+        return struct.pack(self.__packFmtLowState, *origData)
 
     def __PackHGLowCmd(self, cmd: HGLowCmd_):
         origData = []
@@ -149,7 +142,7 @@ class CRC(Singleton):
         origData.extend(cmd.reserve)
         origData.append(cmd.crc)
 
-        return self.__Trans(struct.pack(self.__packFmtHGLowCmd, *origData))
+        return struct.pack(self.__packFmtHGLowCmd, *origData)
 
     def __PackHGLowState(self, state: HGLowState_):
         origData = []
@@ -180,49 +173,4 @@ class CRC(Singleton):
         origData.extend(state.reserve)
         origData.append(state.crc)
 
-        return self.__Trans(struct.pack(self.__packFmtHGLowState, *origData))
-
-    def __Trans(self, packData):
-        calcData = []
-        calcLen = ((len(packData)>>2)-1)
-
-        for i in range(calcLen):
-            d = ((packData[i*4+3] << 24) | (packData[i*4+2] << 16) | (packData[i*4+1] << 8) | (packData[i*4]))
-            calcData.append(d)
-
-        return calcData
-
-    def _crc_py(self, data):
-        bit = 0
-        crc = 0xFFFFFFFF
-        polynomial = 0x04c11db7
-
-        for i in range(len(data)):
-            bit = 1 << 31
-            current = data[i]
-
-            for b in range(32):
-                if crc & 0x80000000:
-                    crc = (crc << 1) & 0xFFFFFFFF
-                    crc ^= polynomial
-                else:
-                    crc = (crc << 1) & 0xFFFFFFFF
-
-                if current & bit:
-                    crc ^= polynomial
-
-                bit >>= 1
-        
-        return crc
-
-    def _crc_ctypes(self, data):
-        uint32_array = (ctypes.c_uint32 * len(data))(*data)
-        length = len(data)
-        crc=self.crc_lib.crc32_core(uint32_array, length)
-        return crc
-
-    def __Crc32(self, data):
-        if self.platform == "Linux":
-            return self._crc_ctypes(data)
-        else:
-            return self._crc_py(data)
+        return struct.pack(self.__packFmtHGLowState, *origData)
