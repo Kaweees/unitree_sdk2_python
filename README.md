@@ -6,8 +6,6 @@ Python interface for unitree sdk2
 - Python >= 3.8
 - cyclonedds >= 0.10.2, < 12
 - fastcrc >= 0.5.0
-- numpy
-- opencv-python
 
 ### Installing from source
 Execute the following commands in the terminal:
@@ -18,6 +16,13 @@ git clone https://github.com/unitreerobotics/unitree_sdk2_python.git
 cd unitree_sdk2_python
 pip3 install -e .
 ```
+
+To run examples that use NumPy or OpenCV, install the `examples` extra from the repository root.
+
+```bash
+pip3 install -e '.[examples]'
+```
+
 ## FAQ
 ##### 1. Error when `pip3 install -e .`:
 ```bash

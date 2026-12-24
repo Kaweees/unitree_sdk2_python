@@ -6,8 +6,6 @@ unitree_sdk2 python 接口
 - python>=3.8
 - cyclonedds>=0.10.2,<12
 - fastcrc>=0.5.0
-- numpy
-- opencv-python
 
 ## 安装 unitree_sdk2_python
 在终端中执行：
@@ -18,6 +16,13 @@ git clone https://github.com/unitreerobotics/unitree_sdk2_python.git
 cd unitree_sdk2_python
 pip3 install -e .
 ```
+
+如需运行使用 NumPy 或 OpenCV 的示例，请在仓库根目录安装 `examples` 可选依赖。
+
+```bash
+pip3 install -e '.[examples]'
+```
+
 ## FAQ
 ##### 1. `pip3 install -e .` 遇到报错
 ```bash
