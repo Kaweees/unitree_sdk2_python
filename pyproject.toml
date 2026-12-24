@@ -1,3 +1,26 @@
 [build-system]
-requires = ["setuptools", "wheel"]
-build-backend = "setuptools.build_meta"
+requires = ["uv_build>=0.14.0,<0.15"]
+build-backend = "uv_build"
+
+[project]
+name = "unitree_sdk2py"
+version = "1.0.1"
+description = "Unitree robot sdk version 2 for python"
+readme = "README.md"
+requires-python = ">=3.8"
+license = "BSD-3-Clause"
+license-files = ["LICENSE"]
+authors = [{ name = "UnitreeRobotics", email = "unitree@unitree.com" }]
+dependencies = [
+    "cyclonedds>=0.10.2,<12",
+    "fastcrc>=0.5.0",
+    "numpy",
+    "opencv-python",
+]
+
+[project.urls]
+"Source Code" = "https://github.com/unitreerobotics/unitree_sdk2_python"
+
+[tool.uv.build-backend]
+module-root = ""
+source-exclude = ["unitree_sdk2py/test", ".idlpy_manifest"]
